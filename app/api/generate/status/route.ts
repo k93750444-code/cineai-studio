@@ -10,6 +10,10 @@ export async function POST(req: NextRequest) {
   if (!userId) return NextResponse.json({ success: false, error: "Sign in is required." }, { status: 401 });
   try {
     const { model, request_id } = schema.parse(await req.json());
+    const allowedModels = [process.env.FAL_IMAGE_MODEL, process.env.FAL_VIDEO_MODEL].filter(Boolean);
+    if (!allowedModels.includes(model)) {
+      return NextResponse.json({ success: false, error: "Unknown generation model." }, { status: 400 });
+    }
     const status = await getFalStatus(model, request_id);
     if (status.status === "COMPLETED") {
       const result = await getFalResult(model, request_id);
