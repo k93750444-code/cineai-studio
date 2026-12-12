@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import {
   Aperture, AudioLines, Clapperboard, Film, FolderOpen, Image as ImageIcon,
@@ -44,6 +44,8 @@ export default function Home() {
   const [imageLoading, setImageLoading] = useState(false);
   const [savingProject, setSavingProject] = useState(false);
   const [savedProjectId, setSavedProjectId] = useState("");
+  const [projects, setProjects] = useState<Array<{id:string;title:string;genre:string|null;status:string;created_at:string}>>([]);
+  const [projectsLoading, setProjectsLoading] = useState(false);
 
   const totalShots = useMemo(() => plan?.scenes.reduce((n, s) => n + s.shots.length, 0) || 0, [plan]);
 
@@ -77,6 +79,40 @@ export default function Home() {
     } catch (e) {
       setError(e instanceof Error ? e.message : "Image generation failed.");
     } finally { setImageLoading(false); }
+  }
+
+  useEffect(() => {
+    if (active !== "My Projects") return;
+    let cancelled = false;
+    setProjectsLoading(true);
+    fetch("/api/projects")
+      .then(async response => {
+        const data = await response.json();
+        if (!response.ok || !data.success) throw new Error(data.error || "Could not load projects.");
+        if (!cancelled) setProjects(data.projects || []);
+      })
+      .catch(error => { if (!cancelled) setError(error instanceof Error ? error.message : "Could not load projects."); })
+      .finally(() => { if (!cancelled) setProjectsLoading(false); });
+    return () => { cancelled = true; };
+  }, [active]);
+
+  async function openProject(id: string) {
+    setError(""); setNotice("");
+    try {
+      const response = await fetch(`/api/projects/${id}`);
+      const data = await response.json();
+      if (!response.ok || !data.success) throw new Error(data.error || "Could not open project.");
+      setPrompt(data.project.prompt || "");
+      setGenre(data.project.genre || "Adventure");
+      setStyle(data.project.visual_style || "Cinematic realism");
+      setLanguage(data.project.language || "English");
+      setPlan(data.project.film_plan as FilmPlan);
+      setSavedProjectId(data.project.id);
+      setActive("AI Movie Maker");
+      setNotice("Saved project loaded.");
+    } catch (error) {
+      setError(error instanceof Error ? error.message : "Could not open project.");
+    }
   }
 
   async function saveProject() {
@@ -231,7 +267,14 @@ export default function Home() {
 
           {active === "Image Studio" && <div className="studio-page"><div className="page-heading"><div className="eyebrow"><ImageIcon size={13}/> IMAGE GENERATION</div><h1>Build your visual <em>world.</em></h1><p>Create cinematic keyframes, character references and concept art.</p></div><div className="panel prompt-panel"><label className="field-label">Image prompt</label><textarea rows={5} value={imagePrompt} onChange={e=>setImagePrompt(e.target.value)} placeholder="A cinematic wide shot of an ancient desert kingdom at golden hour, atmospheric dust, realistic film lighting..."/><button className="primary-button full-button" disabled={imageLoading || imagePrompt.trim().length < 5} onClick={generateImage}>{imageLoading ? <><LoaderCircle className="spin" size={17}/> Submitting...</> : <><Sparkles size={17}/> Generate image job</>}</button><p className="fine-print">Requires FAL_KEY and a configured image model. Generation is billed by the provider.</p>{imageJob && <div className="alert success">Job submitted: {imageJob}. Check provider queue for completion.</div>}</div>{error && <div className="alert error">{error}</div>}{notice && <div className="alert success">{notice}</div>}</div>}
 
-          {active !== "Overview" && active !== "AI Movie Maker" && active !== "Image Studio" && <div className="studio-page"><div className="page-heading"><div className="eyebrow"><Sparkles size={13}/> CINEAI WORKSPACE</div><h1>{active} <em>studio.</em></h1><p>This workspace is included in the project foundation. Connect the relevant provider and complete its workflow in the next development phase.</p></div><div className="panel placeholder-panel"><div className="placeholder-icon"><WandSparkles size={27}/></div><h2>{active} is ready for implementation</h2><p>The navigation and application foundation are in place. This module will be connected to the generation pipeline as the next step.</p><button className="secondary-button" onClick={()=>setActive("AI Movie Maker")}>Open AI Movie Maker <ArrowUpRight size={15}/></button></div>{notice && <div className="alert success">{notice}</div>}</div>}
+          {active === "My Projects" && <div className="studio-page">
+            <div className="page-heading"><div className="eyebrow"><FolderOpen size={13}/> YOUR LIBRARY</div><h1>Your saved <em>projects.</em></h1><p>Film plans saved to your signed-in CineAI account.</p></div>
+            {projectsLoading && <div className="panel">Loading your projects...</div>}
+            {!projectsLoading && projects.length === 0 && <div className="panel placeholder-panel"><div className="placeholder-icon"><FolderOpen size={27}/></div><h2>No saved projects yet</h2><p>Generate a film plan, then choose Save project to keep it in your account.</p><button className="secondary-button" onClick={()=>setActive("AI Movie Maker")}>Create a film plan <ArrowUpRight size={15}/></button></div>}
+            <div className="projects-grid">{projects.map(project=><button className="project-card" key={project.id} onClick={()=>openProject(project.id)}><div className="project-thumb thumb-0"><div className="thumb-grain"/><span className="thumb-index">FILM PLAN</span><span className="thumb-type">{project.genre || "Creative project"}</span></div><div className="project-meta"><div><strong>{project.title}</strong><span>{new Date(project.created_at).toLocaleDateString()}</span></div><span className="project-status">{project.status}</span></div></button>)}</div>
+            {error && <div className="alert error"><AlertCircle size={17}/>{error}</div>}
+          </div>}
+          {active !== "Overview" && active !== "AI Movie Maker" && active !== "Image Studio" && active !== "My Projects" && <div className="studio-page"><div className="page-heading"><div className="eyebrow"><Sparkles size={13}/> CINEAI WORKSPACE</div><h1>{active} <em>studio.</em></h1><p>This workspace is included in the project foundation. Connect the relevant provider and complete its workflow in the next development phase.</p></div><div className="panel placeholder-panel"><div className="placeholder-icon"><WandSparkles size={27}/></div><h2>{active} is ready for implementation</h2><p>The navigation and application foundation are in place. This module will be connected to the generation pipeline as the next step.</p><button className="secondary-button" onClick={()=>setActive("AI Movie Maker")}>Open AI Movie Maker <ArrowUpRight size={15}/></button></div>{notice && <div className="alert success">{notice}</div>}</div>}
         </div>
         <footer className="footer"><span>© 2026 CineAI Studio</span><span>Creative tools for the next generation of filmmakers</span><span>Prototype · Provider setup required</span></footer>
       </section>
