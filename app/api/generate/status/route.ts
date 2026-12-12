@@ -1,0 +1,21 @@
+import { NextRequest, NextResponse } from "next/server";
+import { z } from "zod";
+import { getFalStatus, getFalResult } from "@/lib/fal";
+
+const schema = z.object({ model: z.string().min(1), request_id: z.string().min(1) });
+
+export async function POST(req: NextRequest) {
+  try {
+    const { model, request_id } = schema.parse(await req.json());
+    const status = await getFalStatus(model, request_id);
+    if (status.status === "COMPLETED") {
+      const result = await getFalResult(model, request_id);
+      return NextResponse.json({ success: true, status: "completed", result });
+    }
+    if (status.status === "FAILED") return NextResponse.json({ success: true, status: "failed", error: status.error || "Provider job failed." });
+    return NextResponse.json({ success: true, status: String(status.status || "IN_QUEUE").toLowerCase() });
+  } catch (e) {
+    const message = e instanceof Error ? e.message : "Could not check generation status.";
+    return NextResponse.json({ success: false, error: message }, { status: 400 });
+  }
+}
