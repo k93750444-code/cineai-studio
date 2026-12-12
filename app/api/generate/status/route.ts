@@ -1,3 +1,4 @@
+import { getAuthenticatedUserId } from "@/lib/supabase/auth";
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { getFalStatus, getFalResult } from "@/lib/fal";
@@ -5,6 +6,8 @@ import { getFalStatus, getFalResult } from "@/lib/fal";
 const schema = z.object({ model: z.string().min(1), request_id: z.string().min(1) });
 
 export async function POST(req: NextRequest) {
+  const userId = await getAuthenticatedUserId();
+  if (!userId) return NextResponse.json({ success: false, error: "Sign in is required." }, { status: 401 });
   try {
     const { model, request_id } = schema.parse(await req.json());
     const status = await getFalStatus(model, request_id);
