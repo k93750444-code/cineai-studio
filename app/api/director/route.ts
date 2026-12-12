@@ -1,3 +1,4 @@
+import { getAuthenticatedUserId } from "@/lib/supabase/auth";
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { createFilmPlan } from "@/lib/gemini";
@@ -11,6 +12,8 @@ const requestSchema = z.object({
 });
 
 export async function POST(request: NextRequest) {
+  const userId = await getAuthenticatedUserId();
+  if (!userId) return NextResponse.json({ success: false, error: "Sign in is required." }, { status: 401 });
   try {
     const body = requestSchema.parse(await request.json());
     const plan = await createFilmPlan(body);
