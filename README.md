@@ -137,3 +137,10 @@ To enable sign-in:
 5. Keep `GEMINI_API_KEY` and `FAL_KEY` server-side only. Do not add them to any `NEXT_PUBLIC_*` variable.
 
 The sign-in flow is an initial access gate, not a complete commercial SaaS security/billing system. Before public launch, add per-user quotas, persistent job ownership, storage authorization, moderation, abuse controls and cost limits. The project currently does not implement payment processing or production MP4 rendering.
+
+
+### Database update for saved projects and generation history
+
+If you already ran the original schema before this feature branch, run the SQL in `supabase/migrations/20261212_generation_jobs_update_policy.sql` once in the Supabase SQL Editor. It grants each signed-in user permission to update only their own generation-job status and result. The project save/list/detail APIs use the existing `projects` table and its row-level security policy.
+
+The app now records fal.ai image/video generation jobs before provider submission, checks job ownership before status lookup, and stores completed provider results in the job record. Image Studio polls for completion and previews a returned image URL. Provider generation still consumes paid provider credits according to your fal.ai account.
