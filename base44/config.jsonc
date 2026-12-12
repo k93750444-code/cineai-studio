@@ -1,0 +1,7 @@
+{
+  "name": "CineAI Studio Backend",
+  "description": "Backend-only services for the CineAI Studio Next.js frontend hosted on Vercel.",
+  "visibility": "private",
+  "entitiesDir": "./entities",
+  "functionsDir": "./functions"
+}
