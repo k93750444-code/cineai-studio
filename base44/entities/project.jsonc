@@ -1,0 +1,24 @@
+{
+  "name": "Project",
+  "type": "object",
+  "properties": {
+    "title": { "type": "string", "description": "Project title", "maxLength": 160 },
+    "prompt": { "type": "string", "description": "Original film prompt", "maxLength": 6000 },
+    "genre": { "type": "string", "description": "Film genre", "maxLength": 80 },
+    "visual_style": { "type": "string", "description": "Visual style", "maxLength": 100 },
+    "language": { "type": "string", "description": "Output language", "maxLength": 40 },
+    "status": {
+      "type": "string",
+      "enum": ["planning", "in_progress", "completed", "archived"],
+      "default": "planning"
+    },
+    "film_plan": { "type": "object", "description": "Structured film plan JSON" }
+  },
+  "required": ["title"],
+  "rls": {
+    "create": true,
+    "read": { "created_by_id": "{{user.id}}" },
+    "update": { "created_by_id": "{{user.id}}" },
+    "delete": { "created_by_id": "{{user.id}}" }
+  }
+}
