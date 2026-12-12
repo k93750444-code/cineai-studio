@@ -21,11 +21,7 @@ const nav = [
   { label: "My Projects", icon: FolderOpen }
 ];
 
-const demoProjects = [
-  { title: "The Last Kingdom", type: "Fantasy short film", date: "Today", status: "Draft", color: "purple" },
-  { title: "A Journey Beyond", type: "Cinematic trailer", date: "Yesterday", status: "Storyboard", color: "blue" },
-  { title: "Midnight in Mumbai", type: "Short film", date: "2 days ago", status: "Images ready", color: "orange" }
-];
+const demoProjects: Array<{title:string;type:string;date:string;status:string;color:string}> = [];
 
 export default function Home() {
   const [active, setActive] = useState("Overview");
@@ -188,13 +184,13 @@ export default function Home() {
         <div className="sidebar-bottom">
           <div className="credit-card">
             <div className="credit-icon"><Sparkles size={16}/></div>
-            <div><strong>Starter workspace</strong><span>Connect your account to enable credits</span></div>
+            <div><strong>Starter workspace</strong><span>Free planning tools · no credits required</span></div>
             <ArrowUpRight size={15}/>
           </div>
           <button className="nav-item"><Settings size={17}/><span>Settings</span></button>
           <div className="profile">
             <div className="avatar">C</div>
-            <div><strong>Creator account</strong><span>Local preview</span></div>
+            <div><strong>Creator account</strong><span>Signed-in workspace</span></div>
             <ChevronDown size={15}/>
           </div>
         </div>
@@ -208,7 +204,7 @@ export default function Home() {
           </div>
           <div className="top-actions">
             <Link className="sign-in-link" href="/login">Sign in</Link>
-            <div className="plan-pill"><span className="status-dot"/> Prototype mode</div>
+            <div className="plan-pill"><span className="status-dot"/> Free planning mode</div>
             <button className="icon-button" aria-label="Settings"><Settings size={18}/></button>
             <div className="avatar small">C</div>
           </div>
@@ -246,7 +242,7 @@ export default function Home() {
               ].map(tool => {const Icon = tool.icon; return <button className="tool-card" key={tool.name} onClick={() => setActive(tool.name)}><div className={`tool-icon ${tool.accent}`}><Icon size={19}/></div><div><strong>{tool.name}</strong><p>{tool.desc}</p></div><ArrowUpRight size={16} className="tool-arrow"/></button>;})}
             </div>
             <div className="section-heading projects-heading"><div><h3>Recent projects</h3><p>Pick up where your creativity left off.</p></div><button className="text-button" onClick={() => setActive("My Projects")}>View all <ArrowUpRight size={14}/></button></div>
-            <div className="projects-grid">{demoProjects.map((p,i) => <button className="project-card" key={p.title} onClick={() => {setActive("My Projects");setNotice("Project library is in prototype mode. Connect Supabase to persist projects.");}}><div className={`project-thumb thumb-${i}`}><div className="thumb-grain"/><span className="thumb-index">0{i+1}</span><span className="thumb-type">{p.type}</span></div><div className="project-meta"><div><strong>{p.title}</strong><span>{p.date}</span></div><span className="project-status">{p.status}</span></div></button>)}</div>
+            <div className="projects-grid"><div className="panel placeholder-panel"><div className="placeholder-icon"><FolderOpen size={27}/></div><h2>Your real projects appear here</h2><p>Sign in, create a film plan, and save it to your private project library.</p><Link className="secondary-button" href="/login">Sign in to save projects <ArrowUpRight size={15}/></Link></div></div>
           </>}
 
           {active === "AI Movie Maker" && <div className="studio-page">
@@ -264,7 +260,7 @@ export default function Home() {
                   <div><label className="field-label">Approx. shots</label><select value={shotCount} onChange={e=>setShotCount(Number(e.target.value))}>{[4,6,8,12,16,20,24].map(x=><option key={x} value={x}>{x} shots</option>)}</select></div>
                 </div>
                 <button className="primary-button full-button" disabled={loading || prompt.trim().length < 10} onClick={generatePlan}>{loading ? <><LoaderCircle className="spin" size={17}/> Directing your story...</> : <><Sparkles size={17}/> Generate film plan</>}</button>
-                <p className="fine-print">Uses your configured Gemini API key. API usage may incur charges.</p>
+                <p className="fine-print">Storyboard planning works free without an AI-provider key. Optional image/video generation requires a provider and may cost money.</p>
               </div>
               <div className="panel director-notes">
                 <div className="panel-title"><div><span className="step-number">02</span><strong>Director&apos;s brief</strong></div><span className="live-tag">READY</span></div>
@@ -287,7 +283,7 @@ export default function Home() {
             </div>}
           </div>}
 
-          {active === "Image Studio" && <div className="studio-page"><div className="page-heading"><div className="eyebrow"><ImageIcon size={13}/> IMAGE GENERATION</div><h1>Build your visual <em>world.</em></h1><p>Create cinematic keyframes, character references and concept art.</p></div><div className="panel prompt-panel"><label className="field-label">Image prompt</label><textarea rows={5} value={imagePrompt} onChange={e=>setImagePrompt(e.target.value)} placeholder="A cinematic wide shot of an ancient desert kingdom at golden hour, atmospheric dust, realistic film lighting..."/><button className="primary-button full-button" disabled={imageLoading || imagePrompt.trim().length < 5} onClick={generateImage}>{imageLoading ? <><LoaderCircle className="spin" size={17}/> Submitting...</> : <><Sparkles size={17}/> Generate image job</>}</button><p className="fine-print">Requires FAL_KEY and a configured image model. Generation is billed by the provider.</p>{imageJob && <div className="alert success">Generation job: {imageJob}</div>}{imageResultUrl && <div style={{marginTop:18}}><img src={imageResultUrl} alt="Generated cinematic image" style={{display:"block",width:"100%",height:"auto",borderRadius:10,border:"1px solid #343746"}}/></div>}</div>{error && <div className="alert error">{error}</div>}{notice && <div className="alert success">{notice}</div>}</div>}
+          {active === "Image Studio" && <div className="studio-page"><div className="page-heading"><div className="eyebrow"><ImageIcon size={13}/> IMAGE GENERATION</div><h1>Build your visual <em>world.</em></h1><p>Create cinematic keyframes, character references and concept art.</p></div><div className="panel prompt-panel"><label className="field-label">Image prompt</label><textarea rows={5} value={imagePrompt} onChange={e=>setImagePrompt(e.target.value)} placeholder="A cinematic wide shot of an ancient desert kingdom at golden hour, atmospheric dust, realistic film lighting..."/><button className="primary-button full-button" disabled={imageLoading || imagePrompt.trim().length < 5} onClick={generateImage}>{imageLoading ? <><LoaderCircle className="spin" size={17}/> Submitting...</> : <><Sparkles size={17}/> Generate image job</>}</button><p className="fine-print">Optional image generation needs a configured provider key and may incur provider charges. No paid provider is enabled automatically.</p>{imageJob && <div className="alert success">Generation job: {imageJob}</div>}{imageResultUrl && <div style={{marginTop:18}}><img src={imageResultUrl} alt="Generated cinematic image" style={{display:"block",width:"100%",height:"auto",borderRadius:10,border:"1px solid #343746"}}/></div>}</div>{error && <div className="alert error">{error}</div>}{notice && <div className="alert success">{notice}</div>}</div>}
 
           {active === "My Projects" && <div className="studio-page">
             <div className="page-heading"><div className="eyebrow"><FolderOpen size={13}/> YOUR LIBRARY</div><h1>Your saved <em>projects.</em></h1><p>Film plans saved to your signed-in CineAI account.</p></div>
@@ -298,7 +294,7 @@ export default function Home() {
           </div>}
           {active !== "Overview" && active !== "AI Movie Maker" && active !== "Image Studio" && active !== "My Projects" && <div className="studio-page"><div className="page-heading"><div className="eyebrow"><Sparkles size={13}/> CINEAI WORKSPACE</div><h1>{active} <em>studio.</em></h1><p>This workspace is included in the project foundation. Connect the relevant provider and complete its workflow in the next development phase.</p></div><div className="panel placeholder-panel"><div className="placeholder-icon"><WandSparkles size={27}/></div><h2>{active} is ready for implementation</h2><p>The navigation and application foundation are in place. This module will be connected to the generation pipeline as the next step.</p><button className="secondary-button" onClick={()=>setActive("AI Movie Maker")}>Open AI Movie Maker <ArrowUpRight size={15}/></button></div>{notice && <div className="alert success">{notice}</div>}</div>}
         </div>
-        <footer className="footer"><span>© 2026 CineAI Studio</span><span>Creative tools for the next generation of filmmakers</span><span>Prototype · Provider setup required</span></footer>
+        <footer className="footer"><span>© 2026 CineAI Studio</span><span>Creative tools for the next generation of filmmakers</span><span>Free planning · Optional provider setup</span></footer>
       </section>
     </main>
   );
