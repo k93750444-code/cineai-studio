@@ -9,6 +9,7 @@ import {
   AlertCircle, Download, ChevronDown, PanelLeftClose
 } from "lucide-react";
 import type { FilmPlan } from "@/lib/types";
+import ComfyUIStudio from "@/components/comfyui-studio";
 
 const nav = [
   { label: "Overview", icon: LayoutDashboard },
@@ -283,7 +284,7 @@ export default function Home() {
             </div>}
           </div>}
 
-          {active === "Image Studio" && <div className="studio-page"><div className="page-heading"><div className="eyebrow"><ImageIcon size={13}/> IMAGE GENERATION</div><h1>Build your visual <em>world.</em></h1><p>Create cinematic keyframes, character references and concept art.</p></div><div className="panel prompt-panel"><label className="field-label">Image prompt</label><textarea rows={5} value={imagePrompt} onChange={e=>setImagePrompt(e.target.value)} placeholder="A cinematic wide shot of an ancient desert kingdom at golden hour, atmospheric dust, realistic film lighting..."/><button className="primary-button full-button" disabled={imageLoading || imagePrompt.trim().length < 5} onClick={generateImage}>{imageLoading ? <><LoaderCircle className="spin" size={17}/> Submitting...</> : <><Sparkles size={17}/> Generate image job</>}</button><p className="fine-print">Optional image generation needs a configured provider key and may incur provider charges. No paid provider is enabled automatically.</p>{imageJob && <div className="alert success">Generation job: {imageJob}</div>}{imageResultUrl && <div style={{marginTop:18}}><img src={imageResultUrl} alt="Generated cinematic image" style={{display:"block",width:"100%",height:"auto",borderRadius:10,border:"1px solid #343746"}}/></div>}</div>{error && <div className="alert error">{error}</div>}{notice && <div className="alert success">{notice}</div>}</div>}
+          {active === "Image Studio" && <ComfyUIStudio />}
 
           {active === "My Projects" && <div className="studio-page">
             <div className="page-heading"><div className="eyebrow"><FolderOpen size={13}/> YOUR LIBRARY</div><h1>Your saved <em>projects.</em></h1><p>Film plans saved to your signed-in CineAI account.</p></div>
