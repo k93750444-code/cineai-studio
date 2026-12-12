@@ -86,7 +86,8 @@ function createLocalFilmPlan(input: {
     scenes
   };
 }
-\nexport async function createFilmPlan(input: {
+
+export async function createFilmPlan(input: {
   prompt: string; genre: string; style: string; language: string; shotCount: number;
 }): Promise<FilmPlan> {
   const key = process.env.GEMINI_API_KEY;
