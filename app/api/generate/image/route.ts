@@ -1,4 +1,5 @@
 import { getAuthenticatedUserId } from "@/lib/supabase/auth";
+import { createClient } from "@/lib/supabase/server";
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { submitFalJob } from "@/lib/fal";
@@ -14,8 +15,39 @@ export async function POST(req: NextRequest) {
   try {
     const body = schema.parse(await req.json());
     const model = process.env.FAL_IMAGE_MODEL || "fal-ai/flux/dev";
-    const job = await submitFalJob(model, { prompt: body.prompt, image_size: body.image_size });
-    return NextResponse.json({ success: true, provider: "fal", model, ...job });
+    const supabase = await createClient();
+    const { data: jobRecord, error: insertError } = await supabase
+      .from("generation_jobs")
+      .insert({
+        user_id: userId,
+        asset_type: "image",
+        provider: "fal",
+        provider_model: model,
+        status: "queued",
+        prompt: body.prompt,
+        input: { image_size: body.image_size }
+      })
+      .select("id")
+      .single();
+    if (insertError) throw insertError;
+
+    try {
+      const job = await submitFalJob(model, { prompt: body.prompt, image_size: body.image_size });
+      const { error: updateError } = await supabase
+        .from("generation_jobs")
+        .update({ provider_request_id: job.request_id, status: "processing", updated_at: new Date().toISOString() })
+        .eq("id", jobRecord.id)
+        .eq("user_id", userId);
+      if (updateError) throw updateError;
+      return NextResponse.json({ success: true, job_id: jobRecord.id, provider: "fal", model });
+    } catch (error) {
+      await supabase.from("generation_jobs").update({
+        status: "failed",
+        error: error instanceof Error ? error.message : "Provider submission failed.",
+        updated_at: new Date().toISOString()
+      }).eq("id", jobRecord.id).eq("user_id", userId);
+      throw error;
+    }
   } catch (e) {
     const message = e instanceof Error ? e.message : "Image generation failed.";
     return NextResponse.json({ success: false, error: message }, { status: message.includes("not configured") ? 503 : 400 });
