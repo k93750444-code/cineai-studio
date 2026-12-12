@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import Link from "next/link";
 import {
   Aperture, AudioLines, Clapperboard, Film, FolderOpen, Image as ImageIcon,
   LayoutDashboard, Menu, Mic2, Plus, Settings, Sparkles, Users, Video,
@@ -119,6 +120,7 @@ export default function Home() {
             <div className="breadcrumb">Workspace <span>/</span> <strong>{sectionTitle}</strong></div>
           </div>
           <div className="top-actions">
+            <Link className="sign-in-link" href="/login">Sign in</Link>
             <div className="plan-pill"><span className="status-dot"/> Prototype mode</div>
             <button className="icon-button" aria-label="Settings"><Settings size={18}/></button>
             <div className="avatar small">C</div>

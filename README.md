@@ -123,3 +123,17 @@ For the simplest first release, deploy the web app and package a mobile shell th
 ## Budget discipline
 
 Start with free development tiers and use a small, prepaid API test budget. Never enable unrestricted generation for anonymous visitors. Set spending alerts and per-user limits with your AI providers.
+
+
+## Sign-in and API protection
+
+The dashboard includes passwordless Supabase email sign-in at `/login`. Provider-backed API routes validate the signed-in user with Supabase Auth before calling Gemini or fal.ai. The browser never receives provider API keys.
+
+To enable sign-in:
+1. Set `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_ANON_KEY` in the deployment environment.
+2. In Supabase Authentication, enable the Email provider.
+3. Add your deployed app's `/auth/callback` URL to the Supabase redirect URL allow-list. During local development, add `http://localhost:3000/auth/callback`.
+4. Ensure your Supabase Site URL matches the deployed app URL.
+5. Keep `GEMINI_API_KEY` and `FAL_KEY` server-side only. Do not add them to any `NEXT_PUBLIC_*` variable.
+
+The sign-in flow is an initial access gate, not a complete commercial SaaS security/billing system. Before public launch, add per-user quotas, persistent job ownership, storage authorization, moderation, abuse controls and cost limits. The project currently does not implement payment processing or production MP4 rendering.
