@@ -99,6 +99,23 @@ Endpoints:
 
 Do not expose `FAL_KEY` to client-side code. Add per-user authentication, usage limits and credit checks before enabling these endpoints publicly.
 
+## Local ComfyUI generation (free, local hardware)
+
+CineAI Image Studio now has a local ComfyUI workflow bridge for development on the same computer:
+
+1. Install and start ComfyUI on your computer. Its default address is http://127.0.0.1:8188.
+2. Run CineAI locally with `npm install` and `npm run dev`.
+3. Open Image Studio and test the local connection.
+4. In ComfyUI, export a workflow in API format. Paste that JSON into CineAI's workflow field.
+5. In the workflow's positive text-prompt node, set the prompt text to the exact placeholder `__CINEAI_PROMPT__`. CineAI replaces that placeholder with your prompt before queueing.
+6. Queue the workflow. Monitor its progress and view generated files in ComfyUI.
+
+Optional: set `COMFYUI_URL` if your local ComfyUI uses a different address.
+
+**Important hosting limitation:** the local bridge is deliberately disabled in production. A website hosted on Vercel cannot connect to `127.0.0.1` on a visitor's computer. To use this integration, run the CineAI Next.js app locally on the same computer as ComfyUI. The hosted Vercel site remains separate. No fal.ai or Gemini API key is used by this local workflow bridge.
+
+The bridge accepts API-format workflows from the local app only; it does not download models or install ComfyUI automatically. ComfyUI models and custom nodes have their own hardware requirements and licences.
+
 ## Android packaging
 
 This project is configured for Capacitor, but the current Next.js app uses server routes. A production Android app should either:
