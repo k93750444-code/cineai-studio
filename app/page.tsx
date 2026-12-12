@@ -41,6 +41,7 @@ export default function Home() {
   const [mobileNav, setMobileNav] = useState(false);
   const [imagePrompt, setImagePrompt] = useState("");
   const [imageJob, setImageJob] = useState("");
+  const [imageResultUrl, setImageResultUrl] = useState("");
   const [imageLoading, setImageLoading] = useState(false);
   const [savingProject, setSavingProject] = useState(false);
   const [savedProjectId, setSavedProjectId] = useState("");
@@ -66,7 +67,7 @@ export default function Home() {
   }
 
   async function generateImage() {
-    setError(""); setNotice(""); setImageJob(""); setImageLoading(true);
+    setError(""); setNotice(""); setImageJob(""); setImageResultUrl(""); setImageLoading(true);
     try {
       const response = await fetch("/api/generate/image", {
         method: "POST", headers: { "Content-Type": "application/json" },
@@ -74,8 +75,29 @@ export default function Home() {
       });
       const data = await response.json();
       if (!response.ok || !data.success) throw new Error(data.error || "Image job could not be submitted.");
-      setImageJob(data.request_id);
-      setNotice(`Image job submitted. Provider request ID: ${data.request_id}`);
+      setImageJob(data.job_id);
+      setNotice("Image generation started. Waiting for the result...");
+      for (let attempt = 0; attempt < 30; attempt++) {
+        await new Promise(resolve => setTimeout(resolve, 4000));
+        const statusResponse = await fetch("/api/generate/status", {
+          method: "POST", headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ job_id: data.job_id })
+        });
+        const statusData = await statusResponse.json();
+        if (!statusResponse.ok || !statusData.success) throw new Error(statusData.error || "Could not check image status.");
+        if (statusData.status === "completed") {
+          const url = statusData.result?.images?.[0]?.url;
+          if (typeof url === "string") {
+            setImageResultUrl(url);
+            setNotice("Your image is ready.");
+          } else {
+            setNotice("Generation completed. The provider returned an output, but no standard image URL was found.");
+          }
+          return;
+        }
+        if (statusData.status === "failed") throw new Error(statusData.error || "Image generation failed at the provider.");
+      }
+      setNotice("Your image is still processing. You can leave this page and check your generation history later.");
     } catch (e) {
       setError(e instanceof Error ? e.message : "Image generation failed.");
     } finally { setImageLoading(false); }
@@ -265,7 +287,7 @@ export default function Home() {
             </div>}
           </div>}
 
-          {active === "Image Studio" && <div className="studio-page"><div className="page-heading"><div className="eyebrow"><ImageIcon size={13}/> IMAGE GENERATION</div><h1>Build your visual <em>world.</em></h1><p>Create cinematic keyframes, character references and concept art.</p></div><div className="panel prompt-panel"><label className="field-label">Image prompt</label><textarea rows={5} value={imagePrompt} onChange={e=>setImagePrompt(e.target.value)} placeholder="A cinematic wide shot of an ancient desert kingdom at golden hour, atmospheric dust, realistic film lighting..."/><button className="primary-button full-button" disabled={imageLoading || imagePrompt.trim().length < 5} onClick={generateImage}>{imageLoading ? <><LoaderCircle className="spin" size={17}/> Submitting...</> : <><Sparkles size={17}/> Generate image job</>}</button><p className="fine-print">Requires FAL_KEY and a configured image model. Generation is billed by the provider.</p>{imageJob && <div className="alert success">Job submitted: {imageJob}. Check provider queue for completion.</div>}</div>{error && <div className="alert error">{error}</div>}{notice && <div className="alert success">{notice}</div>}</div>}
+          {active === "Image Studio" && <div className="studio-page"><div className="page-heading"><div className="eyebrow"><ImageIcon size={13}/> IMAGE GENERATION</div><h1>Build your visual <em>world.</em></h1><p>Create cinematic keyframes, character references and concept art.</p></div><div className="panel prompt-panel"><label className="field-label">Image prompt</label><textarea rows={5} value={imagePrompt} onChange={e=>setImagePrompt(e.target.value)} placeholder="A cinematic wide shot of an ancient desert kingdom at golden hour, atmospheric dust, realistic film lighting..."/><button className="primary-button full-button" disabled={imageLoading || imagePrompt.trim().length < 5} onClick={generateImage}>{imageLoading ? <><LoaderCircle className="spin" size={17}/> Submitting...</> : <><Sparkles size={17}/> Generate image job</>}</button><p className="fine-print">Requires FAL_KEY and a configured image model. Generation is billed by the provider.</p>{imageJob && <div className="alert success">Generation job: {imageJob}</div>}{imageResultUrl && <div style={{marginTop:18}}><img src={imageResultUrl} alt="Generated cinematic image" style={{display:"block",width:"100%",height:"auto",borderRadius:10,border:"1px solid #343746"}}/></div>}</div>{error && <div className="alert error">{error}</div>}{notice && <div className="alert success">{notice}</div>}</div>}
 
           {active === "My Projects" && <div className="studio-page">
             <div className="page-heading"><div className="eyebrow"><FolderOpen size={13}/> YOUR LIBRARY</div><h1>Your saved <em>projects.</em></h1><p>Film plans saved to your signed-in CineAI account.</p></div>
