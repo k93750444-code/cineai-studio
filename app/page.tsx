@@ -5,7 +5,7 @@ import Link from "next/link";
 import {
   Aperture, AudioLines, Clapperboard, Film, FolderOpen, Image as ImageIcon,
   LayoutDashboard, Menu, Mic2, Plus, Settings, Sparkles, Users, Video,
-  Wallet, WandSparkles, ArrowUpRight, Play, LoaderCircle, CheckCircle2,
+  Wallet, WandSparkles, ArrowUpRight, Play, LoaderCircle, CheckCircle2, Save,
   AlertCircle, Download, ChevronDown, PanelLeftClose
 } from "lucide-react";
 import type { FilmPlan } from "@/lib/types";
@@ -42,6 +42,8 @@ export default function Home() {
   const [imagePrompt, setImagePrompt] = useState("");
   const [imageJob, setImageJob] = useState("");
   const [imageLoading, setImageLoading] = useState(false);
+  const [savingProject, setSavingProject] = useState(false);
+  const [savedProjectId, setSavedProjectId] = useState("");
 
   const totalShots = useMemo(() => plan?.scenes.reduce((n, s) => n + s.shots.length, 0) || 0, [plan]);
 
@@ -75,6 +77,33 @@ export default function Home() {
     } catch (e) {
       setError(e instanceof Error ? e.message : "Image generation failed.");
     } finally { setImageLoading(false); }
+  }
+
+  async function saveProject() {
+    if (!plan) return;
+    setSavingProject(true); setError(""); setNotice(""); setSavedProjectId("");
+    try {
+      const response = await fetch("/api/projects", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          title: plan.title,
+          prompt,
+          genre,
+          visual_style: style,
+          language,
+          film_plan: plan
+        })
+      });
+      const data = await response.json();
+      if (!response.ok || !data.success) throw new Error(data.error || "Could not save this project.");
+      setSavedProjectId(data.project.id);
+      setNotice("Project saved to your CineAI account.");
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Could not save project.");
+    } finally {
+      setSavingProject(false);
+    }
   }
 
   const startMovie = () => { setActive("AI Movie Maker"); setPlan(null); setError(""); setNotice(""); };
@@ -190,7 +219,7 @@ export default function Home() {
             {error && <div className="alert error"><AlertCircle size={17}/>{error}</div>}
             {notice && <div className="alert success"><CheckCircle2 size={17}/>{notice}</div>}
             {plan && <div className="plan-results">
-              <div className="result-header"><div><div className="eyebrow">YOUR FILM PLAN</div><h2>{plan.title}</h2><p>{plan.logline}</p></div><button className="secondary-button" onClick={()=>navigator.clipboard?.writeText(JSON.stringify(plan,null,2))}><Download size={15}/> Copy JSON</button></div>
+              <div className="result-header"><div><div className="eyebrow">YOUR FILM PLAN</div><h2>{plan.title}</h2><p>{plan.logline}</p></div><div style={{display:"flex",gap:8,flexWrap:"wrap"}}><button className="secondary-button" onClick={()=>navigator.clipboard?.writeText(JSON.stringify(plan,null,2))}><Download size={15}/> Copy JSON</button><button className="primary-button" disabled={savingProject || !!savedProjectId} onClick={saveProject}>{savingProject ? <><LoaderCircle className="spin" size={15}/> Saving...</> : savedProjectId ? <><CheckCircle2 size={15}/> Saved</> : <><Save size={15}/> Save project</>}</button></div></div>
               <div className="stats-row"><div><strong>{plan.scenes.length}</strong><span>Scenes</span></div><div><strong>{totalShots}</strong><span>Shots</span></div><div><strong>{plan.characters.length}</strong><span>Characters</span></div><div><strong>{plan.genre}</strong><span>Genre</span></div></div>
               <div className="synopsis"><span className="muted-label">SYNOPSIS</span><p>{plan.synopsis}</p></div>
               <h3 className="result-section-title">Character bible</h3>
