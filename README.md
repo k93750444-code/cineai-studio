@@ -144,3 +144,20 @@ The sign-in flow is an initial access gate, not a complete commercial SaaS secur
 If you already ran the original schema before this feature branch, run the SQL in `supabase/migrations/20261212_generation_jobs_update_policy.sql` once in the Supabase SQL Editor. It grants each signed-in user permission to update only their own generation-job status and result. The project save/list/detail APIs use the existing `projects` table and its row-level security policy.
 
 The app now records fal.ai image/video generation jobs before provider submission, checks job ownership before status lookup, and stores completed provider results in the job record. Image Studio polls for completion and previews a returned image URL. Provider generation still consumes paid provider credits according to your fal.ai account.
+
+
+## Free local Fooocus image generation
+
+Image Studio can use a local Fooocus-API service without fal.ai credits or a cloud image-generation subscription. This is a local development integration, not a hosted GPU service.
+
+Important: the original Fooocus desktop/web UI does not expose the REST endpoints used by this integration. You must run a compatible Fooocus-API server on the same PC as CineAI Studio. The Fooocus-API project is a separate community-maintained project; review its code and license before installing it:
+- Fooocus: https://github.com/lllyasviel/Fooocus
+- Fooocus-API: https://github.com/mrhan1993/Fooocus-API
+- API documentation: https://github.com/FoixaSoftware/fooocus/blob/main/docs/api_doc_en.md
+
+Start the Fooocus-API service locally on `http://127.0.0.1:8888`, then start CineAI Studio locally with `npm run dev`. Open Image Studio and use **Generate with Fooocus**. The local API bridge is deliberately disabled in production because a Vercel server cannot reach the Fooocus service on your private PC.
+
+Optional environment variable:
+- `FOOOCUS_API_URL` (default: `http://127.0.0.1:8888`)
+
+The Fooocus-API service downloads model files on first use and requires compatible local hardware. This integration does not provide free remote compute, and no generation has been verified until the API server is installed and running on the same PC.
