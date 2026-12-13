@@ -155,7 +155,7 @@ Important: the original Fooocus desktop/web UI does not expose the REST endpoint
 - Fooocus-API: https://github.com/mrhan1993/Fooocus-API
 - API documentation: https://github.com/FoixaSoftware/fooocus/blob/main/docs/api_doc_en.md
 
-Start the Fooocus-API service locally on `http://127.0.0.1:8888`, then start CineAI Studio locally with `npm run dev`. Open Image Studio and use **Generate with Fooocus**. The local API bridge is deliberately disabled in production because a Vercel server cannot reach the Fooocus service on your private PC.
+Start the Fooocus-API service locally on `http://127.0.0.1:8888`, then start CineAI Studio locally with `npm run dev`. Open `http://localhost:3000/fooocus-local` to check the connection and test generation. The normal production Image Studio workflow remains unchanged. The local API bridge is deliberately disabled in production because a Vercel server cannot reach the Fooocus service on your private PC.
 
 Optional environment variable:
 - `FOOOCUS_API_URL` (default: `http://127.0.0.1:8888`)
