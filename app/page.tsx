@@ -65,34 +65,37 @@ export default function Home() {
   async function generateImage() {
     setError(""); setNotice(""); setImageJob(""); setImageResultUrl(""); setImageLoading(true);
     try {
-      const response = await fetch("/api/fooocus/generate", {
+      const response = await fetch("/api/generate/image", {
         method: "POST", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ prompt: imagePrompt })
+        body: JSON.stringify({ prompt: imagePrompt, image_size: "landscape_16_9" })
       });
       const data = await response.json();
-      if (!response.ok || !data.success) throw new Error(data.error || "Could not submit the Fooocus image job.");
+      if (!response.ok || !data.success) throw new Error(data.error || "Image job could not be submitted.");
       setImageJob(data.job_id);
-      setNotice("Fooocus is generating your image locally...");
-      for (let attempt = 0; attempt < 120; attempt++) {
-        await new Promise(resolve => setTimeout(resolve, 3000));
-        const statusResponse = await fetch(`/api/fooocus/status?job_id=${encodeURIComponent(data.job_id)}`);
+      setNotice("Image generation started. Waiting for the result...");
+      for (let attempt = 0; attempt < 30; attempt++) {
+        await new Promise(resolve => setTimeout(resolve, 4000));
+        const statusResponse = await fetch("/api/generate/status", {
+          method: "POST", headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ job_id: data.job_id })
+        });
         const statusData = await statusResponse.json();
-        if (!statusResponse.ok || !statusData.success) throw new Error(statusData.error || "Could not check Fooocus job status.");
-        const status = String(statusData.status || "").toUpperCase();
-        if (status === "SUCCESS" || status === "FINISHED" || status === "COMPLETED") {
-          if (typeof statusData.image_url === "string") {
-            setImageResultUrl(statusData.image_url);
-            setNotice("Your image is ready from local Fooocus.");
+        if (!statusResponse.ok || !statusData.success) throw new Error(statusData.error || "Could not check image status.");
+        if (statusData.status === "completed") {
+          const url = statusData.result?.images?.[0]?.url;
+          if (typeof url === "string") {
+            setImageResultUrl(url);
+            setNotice("Your image is ready.");
           } else {
-            throw new Error("Fooocus completed the job but did not return an image URL.");
+            setNotice("Generation completed. The provider returned an output, but no standard image URL was found.");
           }
           return;
         }
-        if (status === "FAILED" || status === "ERROR") throw new Error(statusData.error || "Fooocus image generation failed.");
+        if (statusData.status === "failed") throw new Error(statusData.error || "Image generation failed at the provider.");
       }
-      setNotice("Your Fooocus job is still processing. Check the Fooocus window for progress.");
+      setNotice("Your image is still processing. You can leave this page and check your generation history later.");
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Fooocus image generation failed.");
+      setError(e instanceof Error ? e.message : "Image generation failed.");
     } finally { setImageLoading(false); }
   }
 
@@ -280,7 +283,7 @@ export default function Home() {
             </div>}
           </div>}
 
-          {active === "Image Studio" && <div className="studio-page"><div className="page-heading"><div className="eyebrow"><ImageIcon size={13}/> IMAGE GENERATION</div><h1>Build your visual <em>world.</em></h1><p>Create cinematic keyframes, character references and concept art.</p></div><div className="panel prompt-panel"><label className="field-label">Image prompt</label><textarea rows={5} value={imagePrompt} onChange={e=>setImagePrompt(e.target.value)} placeholder="A cinematic wide shot of an ancient desert kingdom at golden hour, atmospheric dust, realistic film lighting..."/><button className="primary-button full-button" disabled={imageLoading || imagePrompt.trim().length < 5} onClick={generateImage}>{imageLoading ? <><LoaderCircle className="spin" size={17}/> Submitting...</> : <><Sparkles size={17}/> Generate with Fooocus</>}</button><p className="fine-print">Uses your own local Fooocus-API service. No cloud credits or paid generation API are used. Requires Fooocus-API running on this same PC.</p>{imageJob && <div className="alert success">Generation job: {imageJob}</div>}{imageResultUrl && <div style={{marginTop:18}}><img src={imageResultUrl} alt="Generated cinematic image" style={{display:"block",width:"100%",height:"auto",borderRadius:10,border:"1px solid #343746"}}/></div>}</div>{error && <div className="alert error">{error}</div>}{notice && <div className="alert success">{notice}</div>}</div>}
+          {active === "Image Studio" && <div className="studio-page"><div className="page-heading"><div className="eyebrow"><ImageIcon size={13}/> IMAGE GENERATION</div><h1>Build your visual <em>world.</em></h1><p>Create cinematic keyframes, character references and concept art.</p></div><div className="panel prompt-panel"><label className="field-label">Image prompt</label><textarea rows={5} value={imagePrompt} onChange={e=>setImagePrompt(e.target.value)} placeholder="A cinematic wide shot of an ancient desert kingdom at golden hour, atmospheric dust, realistic film lighting..."/><button className="primary-button full-button" disabled={imageLoading || imagePrompt.trim().length < 5} onClick={generateImage}>{imageLoading ? <><LoaderCircle className="spin" size={17}/> Submitting...</> : <><Sparkles size={17}/> Generate image job</>}</button><p className="fine-print">Optional image generation needs a configured provider key and may incur provider charges. No paid provider is enabled automatically.</p>{imageJob && <div className="alert success">Generation job: {imageJob}</div>}{imageResultUrl && <div style={{marginTop:18}}><img src={imageResultUrl} alt="Generated cinematic image" style={{display:"block",width:"100%",height:"auto",borderRadius:10,border:"1px solid #343746"}}/></div>}</div>{error && <div className="alert error">{error}</div>}{notice && <div className="alert success">{notice}</div>}</div>}
 
           {active === "My Projects" && <div className="studio-page">
             <div className="page-heading"><div className="eyebrow"><FolderOpen size={13}/> YOUR LIBRARY</div><h1>Your saved <em>projects.</em></h1><p>Film plans saved to your signed-in CineAI account.</p></div>
